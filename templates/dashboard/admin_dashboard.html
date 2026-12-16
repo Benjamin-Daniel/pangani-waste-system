@@ -1,0 +1,164 @@
+{% extends 'base.html' %}
+{% block title %}Management Dashboard | Taka Safi Pangani{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h3 class="fw-bold mb-0">Taka Safi Management Dashboard</h3>
+        <p class="text-muted small mb-0">Schedule adherence, complaint resolution metrics, and overdue alerts</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{% url 'export_complaints_csv' %}" class="btn btn-outline-success btn-sm">
+            <i class="bi bi-file-earmark-spreadsheet me-1"></i> Export CSV Report
+        </a>
+        <button onclick="window.print()" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-printer me-1"></i> Print Summary
+        </button>
+    </div>
+</div>
+
+<!-- Filter Bar -->
+<div class="card p-3 mb-4">
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-sm-5 col-md-4">
+            <label class="form-label small fw-semibold mb-1">Filter by Pangani Zone</label>
+            <select name="zone" class="form-select form-select-sm">
+                <option value="">All Pangani Zones</option>
+                {% for z in zones %}
+                    <option value="{{ z.id }}" {% if selected_zone == z.id|stringformat:"s" %}selected{% endif %}>{{ z.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-sm-4 col-md-3">
+            <label class="form-label small fw-semibold mb-1">Time Period</label>
+            <select name="days" class="form-select form-select-sm">
+                <option value="" {% if not selected_days %}selected{% endif %}>All Time</option>
+                <option value="7" {% if selected_days == '7' %}selected{% endif %}>Last 7 Days</option>
+                <option value="30" {% if selected_days == '30' %}selected{% endif %}>Last 30 Days</option>
+                <option value="90" {% if selected_days == '90' %}selected{% endif %}>Last 90 Days</option>
+            </select>
+        </div>
+        <div class="col-sm-3 col-md-2">
+            <button type="submit" class="btn btn-success btn-sm w-100">Apply Filter</button>
+        </div>
+    </form>
+</div>
+
+<!-- KPI Summary Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="card p-3 h-100 border-start border-4 border-primary">
+            <div class="text-muted small">Total Complaints</div>
+            <div class="fs-3 fw-bold">{{ total_complaints }}</div>
+            <div class="small text-muted">{{ open_count }} open / {{ resolved_count }} resolved</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card p-3 h-100 border-start border-4 border-danger">
+            <div class="text-muted small">Overdue (&gt;48 Hours)</div>
+            <div class="fs-3 fw-bold text-danger">{{ overdue_count }}</div>
+            <div class="small text-muted">Requires immediate action</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card p-3 h-100 border-start border-4 border-success">
+            <div class="text-muted small">Schedule Adherence</div>
+            <div class="fs-3 fw-bold text-success">{{ adherence_rate }}%</div>
+            <div class="small text-muted">{{ completed_schedules }} of {{ total_schedules }} pickups completed</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card p-3 h-100 border-start border-4 border-warning">
+            <div class="text-muted small">Missed / Incomplete Pickups</div>
+            <div class="fs-3 fw-bold text-warning">{{ missed_schedules }}</div>
+            <div class="small text-muted">Logged by field collectors</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <!-- Performance by Zone -->
+    <div class="col-lg-8">
+        <div class="card p-4 h-100">
+            <h5 class="fw-bold mb-3">Performance & Complaints by Pangani Zone</h5>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Pangani Zone</th>
+                            <th class="text-center">Completed Pickups</th>
+                            <th class="text-center">Missed Pickups</th>
+                            <th class="text-center">Total Complaints</th>
+                            <th class="text-center">Open Complaints</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for z in zone_summary %}
+                            <tr>
+                                <td class="fw-semibold">{{ z.name }}</td>
+                                <td class="text-center text-success fw-semibold">{{ z.completed_pickups }}</td>
+                                <td class="text-center text-danger">{{ z.missed_pickups }}</td>
+                                <td class="text-center">{{ z.total_complaints }}</td>
+                                <td class="text-center">
+                                    {% if z.open_complaints > 0 %}
+                                        <span class="badge bg-warning text-dark">{{ z.open_complaints }}</span>
+                                    {% else %}
+                                        <span class="badge bg-light text-muted">0</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Complaints by Category -->
+    <div class="col-lg-4">
+        <div class="card p-4 h-100">
+            <h5 class="fw-bold mb-3">Complaints by Category</h5>
+            <ul class="list-group list-group-flush">
+                {% for label, count in category_counts.items %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                        <span>{{ label }}</span>
+                        <span class="badge bg-success rounded-pill">{{ count }}</span>
+                    </li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
+
+<!-- Overdue Complaints (>48h) Escalation Table -->
+<div class="card p-4">
+    <h5 class="fw-bold text-danger mb-3"><i class="bi bi-exclamation-octagon me-2"></i>Overdue Complaints (&gt;48 Hours Unresolved)</h5>
+    <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>ID</th>
+                    <th>Zone</th>
+                    <th>Category</th>
+                    <th>Submitted</th>
+                    <th>Status</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for c in overdue_list %}
+                    <tr>
+                        <td>#{{ c.id }}</td>
+                        <td>{{ c.zone.name }}</td>
+                        <td>{{ c.get_category_display }}</td>
+                        <td>{{ c.created_at|date:"M d, Y H:i" }}</td>
+                        <td><span class="badge bg-danger">{{ c.get_status_display }}</span></td>
+                        <td class="text-end"><a href="{% url 'staff_complaints' %}" class="btn btn-sm btn-outline-danger">Resolve</a></td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="6" class="text-muted">No overdue complaints exceeding 48 hours.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
