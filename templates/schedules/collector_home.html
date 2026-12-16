@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+{% block title %}Assigned Pickups | Taka Safi Collector{% endblock %}
+{% block content %}
+<div class="mb-4">
+    <h3 class="fw-bold mb-1">Assigned Area Pickups</h3>
+    <p class="text-muted small mb-0">
+        Your Assigned Zones:
+        {% for z in assigned_zones %}
+            <span class="badge bg-success-subtle text-success me-1">{{ z.name }}</span>
+        {% empty %}
+            <span class="text-danger">None assigned yet — contact Administrator.</span>
+        {% endfor %}
+    </p>
+</div>
+
+<div class="card p-4">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>Zone</th>
+                    <th>Scheduled Date</th>
+                    <th>Window</th>
+                    <th>Current Status</th>
+                    <th>Confirm Collection</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in schedules %}
+                    <tr>
+                        <td class="fw-semibold">{{ s.zone.name }}</td>
+                        <td>
+                            {{ s.collection_date }}
+                            {% if s.collection_date > today %}
+                                <span class="badge bg-secondary ms-1">Future</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ s.time_window }}</td>
+                        <td>
+                            {% if s.status == 'COMPLETED' %}
+                                <span class="badge bg-success">Completed</span>
+                            {% elif s.status == 'NOT_COMPLETED' %}
+                                <span class="badge bg-danger">Not Completed</span>
+                                <div class="small text-danger">{{ s.reason_if_not_completed }}</div>
+                            {% else %}
+                                <span class="badge bg-warning text-dark">Scheduled</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <form method="post" class="row g-2 align-items-center">
+                                {% csrf_token %}
+                                <input type="hidden" name="schedule_id" value="{{ s.id }}">
+                                <div class="col-auto">
+                                    <select name="status" class="form-select form-select-sm">
+                                        <option value="COMPLETED" {% if s.status == 'COMPLETED' %}selected{% endif %}>Completed</option>
+                                        <option value="NOT_COMPLETED" {% if s.status == 'NOT_COMPLETED' %}selected{% endif %}>Not Completed</option>
+                                    </select>
+                                </div>
+                                <div class="col-auto">
+                                    <input type="text" name="reason" class="form-control form-control-sm"
+                                           placeholder="Reason if not completed" value="{{ s.reason_if_not_completed }}">
+                                </div>
+                                <div class="col-auto">
+                                    <button type="submit" class="btn btn-sm btn-success">Save</button>
+                                </div>
+                            </form>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="5" class="text-muted">No schedules found for your assigned zones.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

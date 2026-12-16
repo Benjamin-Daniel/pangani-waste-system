@@ -1,5 +1,7 @@
 from django.contrib import messages
+from django.core.exceptions import ValidationError
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from accounts.decorators import role_required
 from accounts.models import User, Zone
 from .forms import (
@@ -90,3 +92,78 @@ def remove_assignment_view(request, assignment_id):
         assignment.save()
         messages.success(request, 'Collector assignment deactivated.')
     return redirect('manage_schedules')
+
+
+@role_required(User.Role.RESIDENT)
+def resident_home_view(request):
+    zone = request.user.zone
+    schedules = (
+        CollectionSchedule.objects.filter(zone=zone).order_by('-collection_date')
+        if zone
+        else CollectionSchedule.objects.none()
+    )
+    today = timezone.localdate()
+    upcoming = [s for s in schedules if s.collection_date >= today]
+    upcoming.reverse()
+    past = [s for s in schedules if s.collection_date < today][:10]
+
+    return render(
+        request,
+        'schedules/resident_home.html',
+        {
+            'zone': zone,
+            'upcoming_schedules': upcoming,
+            'past_schedules': past,
+            'today': today,
+        },
+    )
+
+
+@role_required(User.Role.COLLECTOR)
+def collector_home_view(request):
+    assigned_zone_ids = Assignment.objects.filter(
+        collector=request.user, active=True
+    ).values_list('zone_id', flat=True)
+
+    if request.method == 'POST':
+        schedule_id = request.POST.get('schedule_id')
+        new_status = request.POST.get('status')
+        reason = request.POST.get('reason', '').strip()
+
+        schedule = get_object_or_404(
+            CollectionSchedule, id=schedule_id, zone_id__in=assigned_zone_ids
+        )
+        schedule.status = new_status
+        schedule.reason_if_not_completed = (
+            reason if new_status == CollectionSchedule.Status.NOT_COMPLETED else ''
+        )
+        schedule.confirmed_by = request.user
+        schedule.confirmed_at = timezone.now()
+
+        try:
+            schedule.full_clean()
+            schedule.save()
+            messages.success(
+                request,
+                f'Updated {schedule.zone.name} ({schedule.collection_date}) to {schedule.get_status_display()}.',
+            )
+        except ValidationError as exc:
+            for err in exc.messages:
+                messages.error(request, err)
+
+        return redirect('collector_home')
+
+    assigned_zones = Zone.objects.filter(id__in=assigned_zone_ids)
+    schedules = CollectionSchedule.objects.filter(
+        zone_id__in=assigned_zone_ids
+    ).select_related('zone', 'confirmed_by').order_by('-collection_date')
+
+    return render(
+        request,
+        'schedules/collector_home.html',
+        {
+            'assigned_zones': assigned_zones,
+            'schedules': schedules,
+            'today': timezone.localdate(),
+        },
+    )

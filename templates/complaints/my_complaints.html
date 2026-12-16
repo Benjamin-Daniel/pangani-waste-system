@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% block title %}My Complaints | Taka Safi Resident{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold mb-0">My Submitted Complaints</h3>
+        <p class="text-muted small mb-0">Track progress and staff responses for your reports</p>
+    </div>
+    <a href="{% url 'submit_complaint' %}" class="btn btn-success btn-sm">+ New Report</a>
+</div>
+
+{% for c in complaints %}
+    <div class="card p-4 mb-3">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+            <div>
+                <span class="fw-bold">#{{ c.id }} — {{ c.get_category_display }}</span>
+                <span class="text-muted small ms-2">{{ c.created_at|date:"M d, Y H:i" }}</span>
+                {% if c.is_overdue %}
+                    <span class="badge bg-danger ms-2"><i class="bi bi-clock-fill me-1"></i>Overdue (&gt;48h)</span>
+                {% endif %}
+            </div>
+            <span class="badge {% if c.status == 'RESOLVED' %}bg-success{% elif c.status == 'IN_PROGRESS' %}bg-primary{% else %}bg-warning text-dark{% endif %}">
+                {{ c.get_status_display }}
+            </span>
+        </div>
+
+        <p class="mb-1"><strong>Location:</strong> {{ c.location_details }}</p>
+        <p class="text-muted mb-2">{{ c.description }}</p>
+
+        {% if c.photo %}
+            <div class="mb-3">
+                <a href="{{ c.photo.url }}" target="_blank" class="btn btn-sm btn-outline-secondary">
+                    <i class="bi bi-image me-1"></i> View Attached Photo
+                </a>
+            </div>
+        {% endif %}
+
+        <div class="bg-light rounded p-3">
+            <div class="fw-semibold small mb-2">Status Audit History:</div>
+            <ul class="list-unstyled mb-0 small">
+                {% for u in c.updates.all %}
+                    <li class="mb-1">
+                        <span class="badge bg-secondary">{{ u.get_status_display }}</span>
+                        <span class="text-muted">{{ u.updated_at|date:"M d, H:i" }}</span> —
+                        {{ u.note }}
+                    </li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+{% empty %}
+    <div class="card p-4 text-center text-muted">
+        You have not submitted any complaints yet.
+    </div>
+{% endfor %}
+{% endblock %}

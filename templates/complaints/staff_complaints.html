@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+{% block title %}Manage Complaints | Taka Safi Staff{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h3 class="fw-bold mb-0">Complaint Tracking & Resolution</h3>
+        <p class="text-muted small mb-0">Review resident reports, update statuses, and record resolution notes</p>
+    </div>
+
+    <form method="get" class="d-flex flex-wrap gap-2">
+        <select name="zone" class="form-select form-select-sm" style="width:auto;">
+            <option value="">All Accessible Zones</option>
+            {% for z in zones %}
+                <option value="{{ z.id }}" {% if selected_zone == z.id|stringformat:"s" %}selected{% endif %}>{{ z.name }}</option>
+            {% endfor %}
+        </select>
+        <select name="status" class="form-select form-select-sm" style="width:auto;">
+            <option value="">All Statuses</option>
+            {% for val, label in status_choices %}
+                <option value="{{ val }}" {% if selected_status == val %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-sm btn-outline-success">Filter</button>
+    </form>
+</div>
+
+{% for c in complaints %}
+    <div class="card p-4 mb-3 {% if c.is_overdue %}border border-danger{% endif %}">
+        <div class="row g-3">
+            <div class="col-lg-7">
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                    <span class="fw-bold fs-6">#{{ c.id }} — {{ c.get_category_display }}</span>
+                    <span class="badge bg-light text-dark border">{{ c.zone.name }}</span>
+                    <span class="badge {% if c.status == 'RESOLVED' %}bg-success{% elif c.status == 'IN_PROGRESS' %}bg-primary{% else %}bg-warning text-dark{% endif %}">
+                        {{ c.get_status_display }}
+                    </span>
+                    {% if c.is_overdue %}
+                        <span class="badge bg-danger">OVERDUE (&gt;48h)</span>
+                    {% endif %}
+                </div>
+                <p class="small mb-1">
+                    <strong>Resident:</strong> {{ c.resident.get_full_name|default:c.resident.username }} ({{ c.resident.phone_number }})
+                    | <strong>Submitted:</strong> {{ c.created_at|date:"M d, Y H:i" }}
+                </p>
+                <p class="small mb-1"><strong>Location:</strong> {{ c.location_details }}</p>
+                <p class="mb-2">{{ c.description }}</p>
+                {% if c.photo %}
+                    <a href="{{ c.photo.url }}" target="_blank" class="btn btn-sm btn-outline-secondary mb-2">
+                        <i class="bi bi-image me-1"></i> Inspect Photo Evidence
+                    </a>
+                {% endif %}
+                <div class="bg-light rounded p-2 small">
+                    <strong>History:</strong>
+                    {% for u in c.updates.all %}
+                        <div>• [{{ u.updated_at|date:"M d, H:i" }}] <strong>{{ u.get_status_display }}</strong>: {{ u.note }} ({{ u.updated_by.username|default:"System" }})</div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="col-lg-5 border-start-lg">
+                <form method="post" class="bg-light p-3 rounded">
+                    {% csrf_token %}
+                    <input type="hidden" name="complaint_id" value="{{ c.id }}">
+                    <label class="form-label fw-semibold small">Update Status</label>
+                    <select name="status" class="form-select form-select-sm mb-2">
+                        {% for val, label in status_choices %}
+                            <option value="{{ val }}" {% if c.status == val %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                    <label class="form-label fw-semibold small">Action / Resolution Note (Required)</label>
+                    <textarea name="note" rows="2" class="form-control form-control-sm mb-2" required
+                              placeholder="Enter inspection or resolution details..."></textarea>
+                    <button type="submit" class="btn btn-sm btn-success w-100">Record Status Update</button>
+                </form>
+            </div>
+        </div>
+    </div>
+{% empty %}
+    <div class="card p-4 text-center text-muted">No complaints match the current filter.</div>
+{% endfor %}
+{% endblock %}

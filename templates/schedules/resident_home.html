@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+{% block title %}My Collection Schedule | Taka Safi Resident{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h3 class="fw-bold mb-0">My Garbage Collection Schedule</h3>
+        <p class="text-muted small mb-0">
+            Assigned Area: <strong>{{ zone.name|default:"No zone assigned" }}</strong>
+        </p>
+    </div>
+    <a href="{% url 'submit_complaint' %}" class="btn btn-danger">
+        <i class="bi bi-exclamation-triangle me-1"></i> Report Missed / Dumping Issue
+    </a>
+</div>
+
+<div class="card p-4 mb-4">
+    <h5 class="fw-bold mb-3 text-success"><i class="bi bi-calendar-check me-2"></i>Upcoming & Today's Pickups</h5>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Date</th>
+                    <th>Time Window</th>
+                    <th>Notes</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in upcoming_schedules %}
+                    <tr>
+                        <td class="fw-semibold">
+                            {{ s.collection_date }}
+                            {% if s.collection_date == today %}<span class="badge bg-info text-dark ms-1">Today</span>{% endif %}
+                        </td>
+                        <td>{{ s.time_window }}</td>
+                        <td class="text-muted small">{{ s.notes|default:"Standard collection" }}</td>
+                        <td>
+                            {% if s.status == 'COMPLETED' %}
+                                <span class="badge bg-success">Completed</span>
+                            {% elif s.status == 'NOT_COMPLETED' %}
+                                <span class="badge bg-danger">Not Completed</span>
+                                <div class="small text-danger">{{ s.reason_if_not_completed }}</div>
+                            {% else %}
+                                <span class="badge bg-warning text-dark">Scheduled</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="4" class="text-muted">No upcoming schedules published for your zone yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card p-4">
+    <h5 class="fw-bold mb-3"><i class="bi bi-clock-history me-2"></i>Recent Collection History</h5>
+    <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Date</th>
+                    <th>Time Window</th>
+                    <th>Outcome</th>
+                    <th>Remarks</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in past_schedules %}
+                    <tr>
+                        <td>{{ s.collection_date }}</td>
+                        <td>{{ s.time_window }}</td>
+                        <td>
+                            {% if s.status == 'COMPLETED' %}
+                                <span class="badge bg-success">Completed</span>
+                            {% elif s.status == 'NOT_COMPLETED' %}
+                                <span class="badge bg-danger">Not Completed</span>
+                            {% else %}
+                                <span class="badge bg-secondary">Unconfirmed</span>
+                            {% endif %}
+                        </td>
+                        <td class="small text-muted">{{ s.reason_if_not_completed|default:"—" }}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="4" class="text-muted">No past schedules recorded.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
