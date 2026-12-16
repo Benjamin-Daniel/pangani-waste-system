@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+{% block title %}Resident Registration | Taka Safi Pangani{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-7 col-lg-6">
+        <div class="card p-4">
+            <h4 class="fw-bold text-center mb-1">Resident Registration</h4>
+            <p class="text-muted text-center small mb-4">Register to view your Pangani collection schedule and submit reports</p>
+            <form method="post" novalidate>
+                {% csrf_token %}
+                <div class="row g-3">
+                    {% for field in form %}
+                        <div class="{% if field.name in 'first_name,last_name' %}col-sm-6{% else %}col-12{% endif %}">
+                            <label class="form-label fw-semibold">{{ field.label }}</label>
+                            {{ field }}
+                            {% if field.help_text %}
+                                <div class="form-text">{{ field.help_text }}</div>
+                            {% endif %}
+                            {% for error in field.errors %}
+                                <div class="text-danger small">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                    {% endfor %}
+                </div>
+                <button type="submit" class="btn btn-success w-100 py-2 fw-semibold mt-4">Create Resident Account</button>
+            </form>
+            <hr>
+            <p class="text-center small mb-0">
+                Already have an account? <a href="{% url 'login' %}" class="text-success fw-semibold">Sign in here</a>
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}
