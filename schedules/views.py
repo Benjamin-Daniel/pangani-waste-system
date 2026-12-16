@@ -1,3 +1,92 @@
-from django.shortcuts import render
+from django.contrib import messages
+from django.shortcuts import get_object_or_404, redirect, render
+from accounts.decorators import role_required
+from accounts.models import User, Zone
+from .forms import (
+    CollectionScheduleForm,
+    CollectorAssignmentForm,
+    StaffCreateForm,
+    ZoneForm,
+)
+from .models import Assignment, CollectionSchedule
 
-# Create your views here.
+
+@role_required(User.Role.ADMIN)
+def manage_schedules_view(request):
+    schedule_form = CollectionScheduleForm()
+    zone_form = ZoneForm()
+    assignment_form = CollectorAssignmentForm()
+    staff_form = StaffCreateForm()
+
+    if request.method == 'POST':
+        action = request.POST.get('action')
+
+        if action == 'create_schedule':
+            schedule_form = CollectionScheduleForm(request.POST)
+            if schedule_form.is_valid():
+                schedule = schedule_form.save(commit=False)
+                schedule.created_by = request.user
+                schedule.save()
+                messages.success(request, f'Schedule published for {schedule.zone.name} on {schedule.collection_date}.')
+                return redirect('manage_schedules')
+
+        elif action == 'create_zone':
+            zone_form = ZoneForm(request.POST)
+            if zone_form.is_valid():
+                zone = zone_form.save()
+                messages.success(request, f'Added Pangani zone: {zone.name}.')
+                return redirect('manage_schedules')
+
+        elif action == 'assign_collector':
+            assignment_form = CollectorAssignmentForm(request.POST)
+            if assignment_form.is_valid():
+                collector = assignment_form.cleaned_data['collector']
+                zone = assignment_form.cleaned_data['zone']
+                assignment, created = Assignment.objects.get_or_create(
+                    collector=collector,
+                    zone=zone,
+                    active=True,
+                )
+                if created:
+                    messages.success(request, f'Assigned {collector.get_full_name() or collector.username} to {zone.name}.')
+                else:
+                    messages.info(request, 'That collector is already actively assigned to this zone.')
+                return redirect('manage_schedules')
+
+        elif action == 'create_staff':
+            staff_form = StaffCreateForm(request.POST)
+            if staff_form.is_valid():
+                new_staff = staff_form.save()
+                messages.success(request, f'Created {new_staff.get_role_display()} account: {new_staff.username}.')
+                return redirect('manage_schedules')
+
+    context = {
+        'schedule_form': schedule_form,
+        'zone_form': zone_form,
+        'assignment_form': assignment_form,
+        'staff_form': staff_form,
+        'schedules': CollectionSchedule.objects.select_related('zone', 'confirmed_by').all()[:30],
+        'assignments': Assignment.objects.select_related('collector', 'zone').filter(active=True),
+        'zones': Zone.objects.all(),
+        'users': User.objects.select_related('zone').order_by('role', 'username'),
+    }
+    return render(request, 'schedules/manage_schedules.html', context)
+
+
+@role_required(User.Role.ADMIN)
+def delete_schedule_view(request, schedule_id):
+    if request.method == 'POST':
+        schedule = get_object_or_404(CollectionSchedule, id=schedule_id)
+        schedule.delete()
+        messages.success(request, 'Schedule removed.')
+    return redirect('manage_schedules')
+
+
+@role_required(User.Role.ADMIN)
+def remove_assignment_view(request, assignment_id):
+    if request.method == 'POST':
+        assignment = get_object_or_404(Assignment, id=assignment_id)
+        assignment.active = False
+        assignment.save()
+        messages.success(request, 'Collector assignment deactivated.')
+    return redirect('manage_schedules')

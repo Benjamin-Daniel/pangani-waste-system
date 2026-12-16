@@ -1,0 +1,160 @@
+{% extends 'base.html' %}
+{% block title %}Manage Schedules & Zones | Taka Safi Admin{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold mb-0">Operations & Schedule Management</h3>
+        <p class="text-muted small mb-0">Create Pangani collection schedules, assign collectors, and manage staff accounts</p>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <!-- 1. Create Collection Schedule -->
+    <div class="col-lg-6">
+        <div class="card p-4 h-100">
+            <h5 class="fw-bold mb-3"><i class="bi bi-calendar-plus text-success me-2"></i>Publish Collection Schedule</h5>
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="create_schedule">
+                {% for field in schedule_form %}
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">{{ field.label }}</label>
+                        {{ field }}
+                        {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                    </div>
+                {% endfor %}
+                <button type="submit" class="btn btn-success w-100">Publish Schedule</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 2. Assign Collector to Zone -->
+    <div class="col-lg-6">
+        <div class="card p-4 h-100">
+            <h5 class="fw-bold mb-3"><i class="bi bi-person-badge text-success me-2"></i>Assign Collector to Zone</h5>
+            <form method="post" class="mb-4">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="assign_collector">
+                {% for field in assignment_form %}
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">{{ field.label }}</label>
+                        {{ field }}
+                        {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                    </div>
+                {% endfor %}
+                <button type="submit" class="btn btn-outline-success w-100">Assign Collector</button>
+            </form>
+
+            <h6 class="fw-bold border-top pt-3">Active Collector Assignments</h6>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead><tr><th>Collector</th><th>Assigned Zone</th><th></th></tr></thead>
+                    <tbody>
+                        {% for a in assignments %}
+                            <tr>
+                                <td>{{ a.collector.get_full_name|default:a.collector.username }}</td>
+                                <td>{{ a.zone.name }}</td>
+                                <td class="text-end">
+                                    <form method="post" action="{% url 'remove_assignment' a.id %}">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr><td colspan="3" class="text-muted small">No active collector assignments.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 3. Published Schedules Table -->
+<div class="card p-4 mb-4">
+    <h5 class="fw-bold mb-3"><i class="bi bi-table text-success me-2"></i>Collection Schedules</h5>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>Pangani Zone</th>
+                    <th>Date</th>
+                    <th>Time Window</th>
+                    <th>Status</th>
+                    <th>Confirmed By</th>
+                    <th class="text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in schedules %}
+                    <tr>
+                        <td class="fw-semibold">{{ s.zone.name }}</td>
+                        <td>{{ s.collection_date }}</td>
+                        <td>{{ s.time_window }}</td>
+                        <td>
+                            {% if s.status == 'COMPLETED' %}
+                                <span class="badge bg-success">Completed</span>
+                            {% elif s.status == 'NOT_COMPLETED' %}
+                                <span class="badge bg-danger">Not Completed</span>
+                            {% else %}
+                                <span class="badge bg-warning text-dark">Scheduled</span>
+                            {% endif %}
+                        </td>
+                        <td class="small text-muted">{{ s.confirmed_by.get_full_name|default:"—" }}</td>
+                        <td class="text-end">
+                            <form method="post" action="{% url 'delete_schedule' s.id %}">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="6" class="text-muted">No schedules created yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- 4. Add Zone & Provision Staff Account -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-5">
+        <div class="card p-4 h-100">
+            <h5 class="fw-bold mb-3"><i class="bi bi-geo-alt text-success me-2"></i>Add Pangani Zone</h5>
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="create_zone">
+                {% for field in zone_form %}
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">{{ field.label }}</label>
+                        {{ field }}
+                        {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                    </div>
+                {% endfor %}
+                <button type="submit" class="btn btn-secondary w-100">Add Zone</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card p-4 h-100">
+            <h5 class="fw-bold mb-3"><i class="bi bi-person-plus text-success me-2"></i>Register Collector / Admin Staff</h5>
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="create_staff">
+                <div class="row g-2">
+                    {% for field in staff_form %}
+                        <div class="col-sm-6 mb-2">
+                            <label class="form-label fw-semibold small">{{ field.label }}</label>
+                            {{ field }}
+                            {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                        </div>
+                    {% endfor %}
+                </div>
+                <button type="submit" class="btn btn-success w-100 mt-2">Create Staff Account</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
