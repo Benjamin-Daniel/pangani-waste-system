@@ -44,7 +44,7 @@ class Zone(models.Model):
 class User(AbstractUser):
     class Role(models.TextChoices):
         RESIDENT = 'RESIDENT', 'Resident'
-        COLLECTOR = 'COLLECTOR', 'Collector / Supervisor'
+        COLLECTOR = 'COLLECTOR', 'Collector'
         ADMIN = 'ADMIN', 'Administrator'
 
     email = models.EmailField(unique=True)

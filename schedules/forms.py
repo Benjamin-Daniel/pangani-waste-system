@@ -73,7 +73,7 @@ class StaffCreateForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['role'].choices = [
-            (User.Role.COLLECTOR, 'Collector / Supervisor'),
+            (User.Role.COLLECTOR, 'Collector'),
             (User.Role.ADMIN, 'Administrator'),
         ]
         for name, field in self.fields.items():
