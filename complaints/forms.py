@@ -16,7 +16,6 @@ class ComplaintSubmissionForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.user = user
         if user and user.zone:
-            # No [:15] slice — Django ModelChoiceField cannot validate sliced querysets!
             self.fields['schedule'].queryset = CollectionSchedule.objects.filter(
                 zone=user.zone
             ).order_by('-collection_date')
@@ -42,7 +41,6 @@ class ComplaintSubmissionForm(forms.ModelForm):
                 'Please select the scheduled collection date for a missed or incomplete collection report.'
             )
 
-        # Section 4.2 Business Rule: One complaint per scheduled collection and complaint type
         if self.user and schedule and category:
             duplicate_exists = Complaint.objects.filter(
                 resident=self.user,

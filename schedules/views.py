@@ -11,10 +11,12 @@ from .forms import (
     ZoneForm,
 )
 from .models import Assignment, CollectionSchedule
+from .utils import ensure_rolling_schedules
 
 
 @role_required(User.Role.ADMIN)
 def manage_schedules_view(request):
+    ensure_rolling_schedules()
     schedule_form = CollectionScheduleForm()
     zone_form = ZoneForm()
     assignment_form = CollectorAssignmentForm()
@@ -67,7 +69,7 @@ def manage_schedules_view(request):
         'zone_form': zone_form,
         'assignment_form': assignment_form,
         'staff_form': staff_form,
-        'schedules': CollectionSchedule.objects.select_related('zone', 'confirmed_by').all()[:30],
+        'schedules': CollectionSchedule.objects.select_related('zone', 'confirmed_by').all()[:40],
         'assignments': Assignment.objects.select_related('collector', 'zone').filter(active=True),
         'zones': Zone.objects.all(),
         'users': User.objects.select_related('zone').order_by('role', 'username'),
@@ -97,6 +99,8 @@ def remove_assignment_view(request, assignment_id):
 @role_required(User.Role.RESIDENT)
 def resident_home_view(request):
     zone = request.user.zone
+    if zone:
+        ensure_rolling_schedules([zone])
     schedules = (
         CollectionSchedule.objects.filter(zone=zone).order_by('-collection_date')
         if zone
@@ -124,6 +128,8 @@ def collector_home_view(request):
     assigned_zone_ids = Assignment.objects.filter(
         collector=request.user, active=True
     ).values_list('zone_id', flat=True)
+    assigned_zones = Zone.objects.filter(id__in=assigned_zone_ids)
+    ensure_rolling_schedules(assigned_zones)
 
     if request.method == 'POST':
         schedule_id = request.POST.get('schedule_id')
@@ -153,7 +159,6 @@ def collector_home_view(request):
 
         return redirect('collector_home')
 
-    assigned_zones = Zone.objects.filter(id__in=assigned_zone_ids)
     schedules = CollectionSchedule.objects.filter(
         zone_id__in=assigned_zone_ids
     ).select_related('zone', 'confirmed_by').order_by('-collection_date')

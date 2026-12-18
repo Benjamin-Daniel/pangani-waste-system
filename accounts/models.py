@@ -3,8 +3,26 @@ from django.db import models
 
 
 class Zone(models.Model):
+    class Weekday(models.IntegerChoices):
+        MONDAY = 0, 'Monday'
+        TUESDAY = 1, 'Tuesday'
+        WEDNESDAY = 2, 'Wednesday'
+        THURSDAY = 3, 'Thursday'
+        FRIDAY = 4, 'Friday'
+        SATURDAY = 5, 'Saturday'
+        SUNDAY = 6, 'Sunday'
+
     name = models.CharField(max_length=100, unique=True)
     description = models.TextField(blank=True)
+    collection_day = models.IntegerField(
+        choices=Weekday.choices,
+        default=Weekday.MONDAY,
+        help_text='Fixed weekly collection day for this zone',
+    )
+    default_time_window = models.CharField(
+        max_length=50,
+        default='08:00 AM - 12:00 PM',
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -12,7 +30,7 @@ class Zone(models.Model):
         ordering = ['name']
 
     def __str__(self):
-        return self.name
+        return f"{self.name} (Every {self.get_collection_day_display()})"
 
 
 class User(AbstractUser):
