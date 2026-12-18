@@ -16,13 +16,18 @@ class ComplaintSubmissionForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.user = user
         if user and user.zone:
+            # No [:15] slice — Django ModelChoiceField cannot validate sliced querysets!
             self.fields['schedule'].queryset = CollectionSchedule.objects.filter(
                 zone=user.zone
-            ).order_by('-collection_date')[:15]
+            ).order_by('-collection_date')
         else:
             self.fields['schedule'].queryset = CollectionSchedule.objects.none()
+
         self.fields['schedule'].required = False
         self.fields['schedule'].empty_label = '-- Select Related Scheduled Pickup (if applicable) --'
+        self.fields['schedule'].label_from_instance = (
+            lambda obj: f"{obj.collection_date} | {obj.time_window} ({obj.get_status_display()})"
+        )
 
         for name, field in self.fields.items():
             field.widget.attrs['class'] = 'form-select' if name in ('category', 'schedule') else 'form-control'
