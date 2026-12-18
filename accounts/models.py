@@ -23,6 +23,14 @@ class Zone(models.Model):
         max_length=50,
         default='08:00 AM - 12:00 PM',
     )
+    manager = models.ForeignKey(
+        'User',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='managed_zones',
+        help_text='Dedicated Zone Collection Manager overseeing this zone',
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

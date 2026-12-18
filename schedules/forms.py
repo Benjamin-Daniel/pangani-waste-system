@@ -6,15 +6,18 @@ from .models import Assignment, CollectionSchedule
 class ZoneForm(forms.ModelForm):
     class Meta:
         model = Zone
-        fields = ('name', 'description')
+        fields = ('name', 'collection_day', 'default_time_window', 'manager', 'description')
         widgets = {
             'description': forms.Textarea(attrs={'rows': 2}),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        for field in self.fields.values():
-            field.widget.attrs['class'] = 'form-control'
+        self.fields['manager'].queryset = User.objects.filter(role=User.Role.COLLECTOR)
+        for name, field in self.fields.items():
+            field.widget.attrs['class'] = (
+                'form-select' if name in ('collection_day', 'manager') else 'form-control'
+            )
 
 
 class CollectionScheduleForm(forms.ModelForm):

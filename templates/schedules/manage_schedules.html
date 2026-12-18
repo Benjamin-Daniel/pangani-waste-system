@@ -4,7 +4,7 @@
 <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
     <div>
         <h3 class="fw-bold mb-0">Operations & Schedule Management</h3>
-        <p class="text-muted small mb-0">Create Pangani collection schedules, assign collectors, and manage staff accounts</p>
+        <p class="text-muted small mb-0">Create Pangani collection schedules, assign collectors, and manage zone managers & staff accounts</p>
     </div>
 </div>
 
@@ -48,12 +48,28 @@
             <h6 class="fw-bold border-top pt-3">Active Collector Assignments</h6>
             <div class="table-responsive">
                 <table class="table table-sm align-middle mb-0">
-                    <thead><tr><th>Collector</th><th>Assigned Zone</th><th></th></tr></thead>
+                    <thead>
+                        <tr>
+                            <th>Collector</th>
+                            <th>Assigned Zone</th>
+                            <th>Zone Manager</th>
+                            <th></th>
+                        </tr>
+                    </thead>
                     <tbody>
                         {% for a in assignments %}
                             <tr>
                                 <td>{{ a.collector.get_full_name|default:a.collector.username }}</td>
                                 <td>{{ a.zone.name }}</td>
+                                <td>
+                                    {% if a.zone.manager %}
+                                        <span class="fw-semibold text-success">
+                                            {{ a.zone.manager.get_full_name|default:a.zone.manager.username }}
+                                        </span>
+                                    {% else %}
+                                        <span class="text-muted small">Unassigned</span>
+                                    {% endif %}
+                                </td>
                                 <td class="text-end">
                                     <form method="post" action="{% url 'remove_assignment' a.id %}">
                                         {% csrf_token %}
@@ -62,7 +78,7 @@
                                 </td>
                             </tr>
                         {% empty %}
-                            <tr><td colspan="3" class="text-muted small">No active collector assignments.</td></tr>
+                            <tr><td colspan="4" class="text-muted small">No active collector assignments.</td></tr>
                         {% endfor %}
                     </tbody>
                 </table>
@@ -79,6 +95,7 @@
             <thead class="table-light">
                 <tr>
                     <th>Pangani Zone</th>
+                    <th>Zone Manager</th>
                     <th>Date</th>
                     <th>Time Window</th>
                     <th>Status</th>
@@ -90,6 +107,7 @@
                 {% for s in schedules %}
                     <tr>
                         <td class="fw-semibold">{{ s.zone.name }}</td>
+                        <td>{{ s.zone.manager.get_full_name|default:"—" }}</td>
                         <td>{{ s.collection_date }}</td>
                         <td>{{ s.time_window }}</td>
                         <td>
@@ -110,7 +128,7 @@
                         </td>
                     </tr>
                 {% empty %}
-                    <tr><td colspan="6" class="text-muted">No schedules created yet.</td></tr>
+                    <tr><td colspan="7" class="text-muted">No schedules created yet.</td></tr>
                 {% endfor %}
             </tbody>
         </table>

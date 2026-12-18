@@ -43,7 +43,7 @@ class Command(BaseCommand):
             admin_user.set_password('Admin@2026')
             admin_user.save()
 
-        # 2. Zone Collection Managers (1 dedicated collector per zone)
+        # 2. Zone Collection Managers (1 dedicated manager per zone)
         collectors_data = [
             ('collector_john', 'John', 'Kamau', 'john.kamau@takasafi-pangani.co.ke', '0712000002', 'Zone A - Pangani Shopping Centre & Juja Rd'),
             ('collector_mohamed', 'Mohamed', 'Yusuf', 'mohamed.yusuf@takasafi-pangani.co.ke', '0712000004', 'Zone B - Chai Road & Fairview Road'),
@@ -66,14 +66,19 @@ class Command(BaseCommand):
                 collector.set_password('Collector@2026')
                 collector.save()
 
-            # Remove any old cross-zone assignments so each manager owns strictly their assigned zone
-            Assignment.objects.filter(collector=collector).exclude(zone=zones[zone_name]).update(active=False)
+            # Set this user as the Zone Collection Manager for their zone
+            zone_obj = zones[zone_name]
+            zone_obj.manager = collector
+            zone_obj.save()
+
+            # Keep active collector assignment aligned with their zone
+            Assignment.objects.filter(collector=collector).exclude(zone=zone_obj).update(active=False)
             Assignment.objects.get_or_create(
                 collector=collector,
-                zone=zones[zone_name],
+                zone=zone_obj,
                 defaults={'active': True},
             )
-            Assignment.objects.filter(collector=collector, zone=zones[zone_name]).update(active=True)
+            Assignment.objects.filter(collector=collector, zone=zone_obj).update(active=True)
 
         # 3. Pangani Resident (Demo)
         resident_user, created = User.objects.get_or_create(
