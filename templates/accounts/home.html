@@ -6,19 +6,21 @@
 {% block content %}
 <style>
     body {
+        margin: 0;
+        padding: 0;
         background-color: #0f172a;
         background-image:
-            linear-gradient(rgba(15, 23, 42, 0.45), rgba(15, 23, 42, 0.55)),
+            linear-gradient(rgba(15, 23, 42, 0.35), rgba(15, 23, 42, 0.45)),
             url("{% static 'images/pangani-along-muratina-road.jpg' %}");
         background-repeat: no-repeat;
         background-position: center center;
         background-attachment: fixed;
-        background-size: contain;
+        background-size: 100% 100%;
         min-height: 100vh;
     }
 
     .hero-card {
-        background: rgba(255, 255, 255, 0.90);
+        background: rgba(255, 255, 255, 0.88);
         backdrop-filter: blur(6px);
         border: none;
         border-radius: 1rem;
