@@ -1,31 +1,42 @@
 {% extends 'base.html' %}
+{% load static %}
+
 {% block title %}Welcome | Taka Safi Pangani{% endblock %}
+
 {% block content %}
-<div class="row align-items-center py-4 g-4">
-    <div class="col-lg-7">
-        <span class="badge bg-success-subtle text-success mb-2 px-3 py-2">Pangani, Nairobi Waste Tracking</span>
-        <h1 class="display-6 fw-bold mb-3">Reliable Garbage Collection Schedules & Transparent Complaint Tracking</h1>
-        <p class="lead text-muted mb-4">
-            Check exact Taka Safi collection days for your Pangani zone, report missed or incomplete pickups, and track resolution progress in real time.
-        </p>
-        <div class="d-flex flex-wrap gap-2">
-            <a href="{% url 'register' %}" class="btn btn-success btn-lg px-4">Register as Resident</a>
-            <a href="{% url 'login' %}" class="btn btn-outline-success btn-lg px-4">Sign In</a>
-        </div>
-    </div>
-    <div class="col-lg-5">
-        <div class="card p-4">
-            <h5 class="fw-bold mb-3"><i class="bi bi-geo-alt-fill text-success me-1"></i> Covered Pangani Zones</h5>
-            <ul class="list-group list-group-flush">
-                {% for zone in zones %}
-                    <li class="list-group-item px-0">
-                        <div class="fw-semibold">{{ zone.name }}</div>
-                        <small class="text-muted">{{ zone.description }}</small>
-                    </li>
-                {% empty %}
-                    <li class="list-group-item px-0 text-muted">No zones configured yet.</li>
-                {% endfor %}
-            </ul>
+<style>
+    body {
+        background:
+            linear-gradient(rgba(15, 23, 42, 0.55), rgba(15, 23, 42, 0.65)),
+            url("{% static 'images/pangani-along-muratina-road.jpg' %}") no-repeat center center fixed;
+        background-size: cover;
+        min-height: 100vh;
+    }
+
+    .hero-card {
+        background: rgba(255, 255, 255, 0.90);
+        backdrop-filter: blur(6px);
+        border: none;
+        border-radius: 1rem;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+    }
+</style>
+
+<div class="row justify-content-center align-items-center" style="min-height: 75vh;">
+    <div class="col-md-9 col-lg-7">
+        <div class="card hero-card p-4 p-md-5 text-center">
+            <h1 class="fw-bold text-success mb-2">Taka Safi Pangani</h1>
+            <p class="lead text-dark mb-4">
+                Solid Waste Collection Schedule &amp; Complaint Tracking System for Pangani, Nairobi
+            </p>
+            <div class="d-flex flex-wrap justify-content-center gap-3">
+                <a href="{% url 'login' %}" class="btn btn-success btn-lg px-4">
+                    <i class="bi bi-box-arrow-in-right me-1"></i> Sign In
+                </a>
+                <a href="{% url 'register' %}" class="btn btn-outline-success btn-lg px-4 bg-white">
+                    <i class="bi bi-person-plus me-1"></i> Resident Register
+                </a>
+            </div>
         </div>
     </div>
 </div>
