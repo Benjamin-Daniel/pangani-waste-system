@@ -6,7 +6,7 @@ from schedules.models import Assignment, CollectionSchedule
 
 
 class Command(BaseCommand):
-    help = 'Seeds Pangani zones, demo accounts (Admin, Collector, Resident), and sample schedules'
+    help = 'Seeds Pangani zones, demo accounts (Admin, Collector, Resident), and multiple collection schedules'
 
     def handle(self, *args, **options):
         zones_data = [
@@ -77,17 +77,33 @@ class Command(BaseCommand):
             resident_user.set_password('Resident@2026')
             resident_user.save()
 
-        # Sample Collection Schedules (Today, Yesterday, and +2 Days)
+        # Seed multiple collection dates per zone: past 14 days through next 7 days (Mon, Wed, Fri)
         today = timezone.localdate()
-        for idx, zone in enumerate(zones.values()):
-            CollectionSchedule.objects.get_or_create(
-                zone=zone,
-                collection_date=today + timedelta(days=idx - 1),
-                defaults={
-                    'time_window': '08:00 AM - 12:00 PM',
-                    'notes': 'Regular household waste pickup',
-                    'created_by': admin_user,
-                },
-            )
+        for zone in zones.values():
+            for offset in range(-14, 8):
+                schedule_date = today + timedelta(days=offset)
+                # Monday (0), Wednesday (2), Friday (4)
+                if schedule_date.weekday() in (0, 2, 4):
+                    if schedule_date < today:
+                        default_status = CollectionSchedule.Status.COMPLETED
+                        confirmed_by = collector_user
+                        confirmed_at = timezone.now()
+                    else:
+                        default_status = CollectionSchedule.Status.SCHEDULED
+                        confirmed_by = None
+                        confirmed_at = None
 
-        self.stdout.write(self.style.SUCCESS('Successfully seeded Pangani zones, users, and schedules!'))
+                    CollectionSchedule.objects.get_or_create(
+                        zone=zone,
+                        collection_date=schedule_date,
+                        defaults={
+                            'time_window': '08:00 AM - 12:00 PM',
+                            'notes': 'Regular household waste pickup',
+                            'status': default_status,
+                            'confirmed_by': confirmed_by,
+                            'confirmed_at': confirmed_at,
+                            'created_by': admin_user,
+                        },
+                    )
+
+        self.stdout.write(self.style.SUCCESS('Successfully seeded Pangani zones, users, and multiple schedules!'))
