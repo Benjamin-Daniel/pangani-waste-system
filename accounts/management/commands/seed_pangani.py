@@ -5,7 +5,7 @@ from schedules.utils import ensure_rolling_schedules
 
 
 class Command(BaseCommand):
-    help = 'Seeds Pangani zones with exact weekly collection days and 2-week rolling schedules'
+    help = 'Seeds Pangani zones, fixed weekly days, zone collection managers, and 2-week rolling schedules'
 
     def handle(self, *args, **options):
         zones_data = [
@@ -26,6 +26,7 @@ class Command(BaseCommand):
                 zone.save()
             zones[name] = zone
 
+        # 1. Taka Safi Administrator
         admin_user, created = User.objects.get_or_create(
             username='admin_takasafi',
             defaults={
@@ -42,27 +43,39 @@ class Command(BaseCommand):
             admin_user.set_password('Admin@2026')
             admin_user.save()
 
-        collector_user, created = User.objects.get_or_create(
-            username='collector_john',
-            defaults={
-                'email': 'john.collector@takasafi-pangani.co.ke',
-                'first_name': 'John',
-                'last_name': 'Kamau',
-                'phone_number': '0712000002',
-                'role': User.Role.COLLECTOR,
-            },
-        )
-        if created:
-            collector_user.set_password('Collector@2026')
-            collector_user.save()
+        # 2. Zone Collection Managers (1 dedicated collector per zone)
+        collectors_data = [
+            ('collector_john', 'John', 'Kamau', 'john.kamau@takasafi-pangani.co.ke', '0712000002', 'Zone A - Pangani Shopping Centre & Juja Rd'),
+            ('collector_mohamed', 'Mohamed', 'Yusuf', 'mohamed.yusuf@takasafi-pangani.co.ke', '0712000004', 'Zone B - Chai Road & Fairview Road'),
+            ('collector_dennis', 'Dennis', 'Kioko', 'dennis.kioko@takasafi-pangani.co.ke', '0712000005', 'Zone C - Muratina Street & Hombe Road'),
+            ('collector_josphat', 'Josphat', 'Nderitu', 'josphat.nderitu@takasafi-pangani.co.ke', '0712000006', 'Zone D - Pangani Girls & Northview Road'),
+        ]
 
-        for z_key in list(zones.keys())[:2]:
-            Assignment.objects.get_or_create(
-                collector=collector_user,
-                zone=zones[z_key],
-                active=True,
+        for username, first_name, last_name, email, phone, zone_name in collectors_data:
+            collector, created = User.objects.get_or_create(
+                username=username,
+                defaults={
+                    'email': email,
+                    'first_name': first_name,
+                    'last_name': last_name,
+                    'phone_number': phone,
+                    'role': User.Role.COLLECTOR,
+                },
             )
+            if created:
+                collector.set_password('Collector@2026')
+                collector.save()
 
+            # Remove any old cross-zone assignments so each manager owns strictly their assigned zone
+            Assignment.objects.filter(collector=collector).exclude(zone=zones[zone_name]).update(active=False)
+            Assignment.objects.get_or_create(
+                collector=collector,
+                zone=zones[zone_name],
+                defaults={'active': True},
+            )
+            Assignment.objects.filter(collector=collector, zone=zones[zone_name]).update(active=True)
+
+        # 3. Pangani Resident (Demo)
         resident_user, created = User.objects.get_or_create(
             username='resident_amina',
             defaults={
@@ -80,4 +93,4 @@ class Command(BaseCommand):
 
         ensure_rolling_schedules(zones.values(), days_back=14, days_ahead=14, created_by=admin_user)
 
-        self.stdout.write(self.style.SUCCESS('Seeded Mon/Tue/Thu/Fri schedules and 2-week rolling dates!'))
+        self.stdout.write(self.style.SUCCESS('Seeded Mon/Tue/Thu/Fri schedules and all 4 zone collection managers!'))
