@@ -5,7 +5,7 @@ from schedules.utils import ensure_rolling_schedules
 
 
 class Command(BaseCommand):
-    help = 'Seeds Pangani zones, fixed weekly days, zone collection managers, and 2-week rolling schedules'
+    help = 'Seeds Pangani zones, 1 manager per zone, 2 dedicated collectors per zone, and 2-week rolling schedules'
 
     def handle(self, *args, **options):
         zones_data = [
@@ -44,11 +44,44 @@ class Command(BaseCommand):
             admin_user.save()
 
         # 2. Zone Collection Managers (1 dedicated manager per zone)
-        collectors_data = [
+        managers_data = [
             ('collector_john', 'John', 'Kamau', 'john.kamau@takasafi-pangani.co.ke', '0712000002', 'Zone A - Pangani Shopping Centre & Juja Rd'),
             ('collector_mohamed', 'Mohamed', 'Yusuf', 'mohamed.yusuf@takasafi-pangani.co.ke', '0712000004', 'Zone B - Chai Road & Fairview Road'),
             ('collector_dennis', 'Dennis', 'Kioko', 'dennis.kioko@takasafi-pangani.co.ke', '0712000005', 'Zone C - Muratina Street & Hombe Road'),
             ('collector_josphat', 'Josphat', 'Nderitu', 'josphat.nderitu@takasafi-pangani.co.ke', '0712000006', 'Zone D - Pangani Girls & Northview Road'),
+        ]
+
+        for username, first_name, last_name, email, phone, zone_name in managers_data:
+            manager, created = User.objects.get_or_create(
+                username=username,
+                defaults={
+                    'email': email,
+                    'first_name': first_name,
+                    'last_name': last_name,
+                    'phone_number': phone,
+                    'role': User.Role.COLLECTOR,
+                },
+            )
+            if created:
+                manager.set_password('Collector@2026')
+                manager.save()
+
+            zone_obj = zones[zone_name]
+            zone_obj.manager = manager
+            zone_obj.save()
+            # Keep managers out of the field collector assignments table
+            Assignment.objects.filter(collector=manager).update(active=False)
+
+        # 3. Field Collectors (2 dedicated collectors per zone)
+        collectors_data = [
+            ('collector_peter', 'Peter', 'Mwangi', 'peter.mwangi@takasafi-pangani.co.ke', '0712000011', 'Zone A - Pangani Shopping Centre & Juja Rd'),
+            ('collector_samuel', 'Samuel', 'Otieno', 'samuel.otieno@takasafi-pangani.co.ke', '0712000012', 'Zone A - Pangani Shopping Centre & Juja Rd'),
+            ('collector_ali', 'Ali', 'Hassan', 'ali.hassan@takasafi-pangani.co.ke', '0712000013', 'Zone B - Chai Road & Fairview Road'),
+            ('collector_james', 'James', 'Waweru', 'james.waweru@takasafi-pangani.co.ke', '0712000014', 'Zone B - Chai Road & Fairview Road'),
+            ('collector_brian', 'Brian', 'Kiptoo', 'brian.kiptoo@takasafi-pangani.co.ke', '0712000015', 'Zone C - Muratina Street & Hombe Road'),
+            ('collector_kevin', 'Kevin', 'Mutua', 'kevin.mutua@takasafi-pangani.co.ke', '0712000016', 'Zone C - Muratina Street & Hombe Road'),
+            ('collector_david', 'David', 'Kariuki', 'david.kariuki@takasafi-pangani.co.ke', '0712000017', 'Zone D - Pangani Girls & Northview Road'),
+            ('collector_moses', 'Moses', 'Ochieng', 'moses.ochieng@takasafi-pangani.co.ke', '0712000018', 'Zone D - Pangani Girls & Northview Road'),
         ]
 
         for username, first_name, last_name, email, phone, zone_name in collectors_data:
@@ -66,13 +99,7 @@ class Command(BaseCommand):
                 collector.set_password('Collector@2026')
                 collector.save()
 
-            # Set this user as the Zone Collection Manager for their zone
             zone_obj = zones[zone_name]
-            zone_obj.manager = collector
-            zone_obj.save()
-
-            # Keep active collector assignment aligned with their zone
-            Assignment.objects.filter(collector=collector).exclude(zone=zone_obj).update(active=False)
             Assignment.objects.get_or_create(
                 collector=collector,
                 zone=zone_obj,
@@ -80,7 +107,7 @@ class Command(BaseCommand):
             )
             Assignment.objects.filter(collector=collector, zone=zone_obj).update(active=True)
 
-        # 3. Pangani Resident (Demo)
+        # 4. Pangani Resident (Demo)
         resident_user, created = User.objects.get_or_create(
             username='resident_amina',
             defaults={
@@ -98,4 +125,4 @@ class Command(BaseCommand):
 
         ensure_rolling_schedules(zones.values(), days_back=14, days_ahead=14, created_by=admin_user)
 
-        self.stdout.write(self.style.SUCCESS('Seeded Mon/Tue/Thu/Fri schedules and all 4 zone collection managers!'))
+        self.stdout.write(self.style.SUCCESS('Seeded 4 Zone Managers, 8 Field Collectors (2 per zone), and 2-week rolling schedules!'))

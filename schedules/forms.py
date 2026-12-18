@@ -20,6 +20,19 @@ class ZoneForm(forms.ModelForm):
             )
 
 
+class ManagerAssignmentForm(forms.Form):
+    manager = forms.ModelChoiceField(
+        queryset=User.objects.filter(role=User.Role.COLLECTOR),
+        label='Zone Manager',
+        widget=forms.Select(attrs={'class': 'form-select'}),
+    )
+    zone = forms.ModelChoiceField(
+        queryset=Zone.objects.all(),
+        label='Zone',
+        widget=forms.Select(attrs={'class': 'form-select'}),
+    )
+
+
 class CollectionScheduleForm(forms.ModelForm):
     class Meta:
         model = CollectionSchedule
@@ -41,7 +54,11 @@ class CollectorAssignmentForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields['collector'].queryset = User.objects.filter(role=User.Role.COLLECTOR)
+        # Only show field collectors (exclude users who are currently Zone Managers)
+        manager_ids = Zone.objects.exclude(manager__isnull=True).values_list('manager_id', flat=True)
+        self.fields['collector'].queryset = User.objects.filter(
+            role=User.Role.COLLECTOR
+        ).exclude(id__in=manager_ids)
         for field in self.fields.values():
             field.widget.attrs['class'] = 'form-select'
 
