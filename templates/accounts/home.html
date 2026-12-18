@@ -6,10 +6,14 @@
 {% block content %}
 <style>
     body {
-        background:
-            linear-gradient(rgba(15, 23, 42, 0.55), rgba(15, 23, 42, 0.65)),
-            url("{% static 'images/pangani-along-muratina-road.jpg' %}") no-repeat center center fixed;
-        background-size: cover;
+        background-color: #0f172a;
+        background-image:
+            linear-gradient(rgba(15, 23, 42, 0.45), rgba(15, 23, 42, 0.55)),
+            url("{% static 'images/pangani-along-muratina-road.jpg' %}");
+        background-repeat: no-repeat;
+        background-position: center center;
+        background-attachment: fixed;
+        background-size: contain;
         min-height: 100vh;
     }
 
